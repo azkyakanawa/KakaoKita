@@ -4,8 +4,8 @@ Platform koperasi kakao digital (PWA) untuk kelompok tani di Lampung.
 Dibuat untuk LITERA Innovate 2026, subtema *Inovasi Digital untuk Produktivitas dan Pelayanan Publik*.
 
 Dua peran:
-- **Super Admin (kepala koperasi):** kelola anggota, harga, panen, data pembeli dan tarif kirim, Simulasi Jual, pengumuman.
-- **Petani:** lihat harga dan grafik tren, riwayat panen sendiri, pengumuman.
+- **Super Admin (kepala koperasi):** kelola anggota, harga, panen, data pembeli dan tarif kirim, Simulasi Jual, Jual Kolektif, pengumuman.
+- **Petani:** lihat harga dan grafik tren, riwayat panen sendiri, setoran dan bagian hasil Jual Kolektif, pengumuman.
 
 Teknologi: Next.js 14 (App Router, JavaScript), React 18, Supabase (PostgreSQL + Auth + RLS).
 
@@ -21,6 +21,7 @@ Teknologi: Next.js 14 (App Router, JavaScript), React 18, Supabase (PostgreSQL +
    ```
 
 2. **Buat proyek Supabase**, lalu buka *SQL Editor* dan jalankan isi file `supabase/schema.sql`.
+   Lalu jalankan juga `supabase/jual_kolektif.sql` untuk fitur Jual Kolektif.
    (Opsional untuk demo) jalankan juga `supabase/seed_demo.sql` untuk data contoh bertanda *Simulasi*.
 
 3. **Matikan konfirmasi email** agar pendaftaran langsung bisa dipakai saat demo:
@@ -46,6 +47,19 @@ Teknologi: Next.js 14 (App Router, JavaScript), React 18, Supabase (PostgreSQL +
    where id = (select id from auth.users where email = 'email-admin@contoh.com');
    ```
    Keluar lalu masuk lagi. Akun tersebut kini masuk ke halaman admin.
+
+## Jual Kolektif
+Admin membuka *batch* penjualan (menu **Jual Kolektif**), mencatat setoran kg tiap petani,
+lalu aplikasi menghitung bagian tiap petani:
+
+```
+harga bersih/kg = (harga jual x (1 - susut%) - ongkir - biaya lain) x (1 - potongan koperasi%)
+bagian petani   = harga bersih/kg x berat setoran
+```
+
+Status batch: *Dibuka* (menerima setoran), *Dikirim*, *Selesai*, atau *Batal*. Admin bisa
+menandai setoran yang sudah dibayar. Petani melihat setoran dan bagiannya sendiri di menu
+akun, **Jual Kolektif**, tanpa melihat nama pembeli atau setoran petani lain.
 
 ## Menguji PWA (install)
 Service worker hanya aktif pada versi production, dan install butuh HTTPS atau localhost:

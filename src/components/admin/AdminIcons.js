@@ -83,3 +83,6 @@ export const AIPlus = (p) => (
 export const AIEye = (p) => (
   <svg {...base} {...p} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3.2" /></svg>
 );
+export const AITruck = (p) => (
+  <svg {...base} {...p}><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h10A1.5 1.5 0 0 1 15 5.5V8h3.2c.5 0 1 .2 1.2.6l2.3 3.3c.2.3.3.6.3.9v3.7a1.5 1.5 0 0 1-1.5 1.5h-.6a3 3 0 0 1-5.8 0H9.9a3 3 0 0 1-5.8 0h-.6A1.5 1.5 0 0 1 2 16.5zm13 4.5v3h4.6l-2-3zM7 16.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm10 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z" fillRule="evenodd" /></svg>
+);

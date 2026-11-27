@@ -62,7 +62,7 @@ export default function AdminRingkasan() {
         <span className="ad-start-icon"><AIMegaphone /></span>
         <div>
           <h3>Mulai dari sini</h3>
-          <p>Catat panen anggota, perbarui harga, lalu gunakan Simulasi Jual untuk menilai apakah menjual bersama lebih menguntungkan.</p>
+          <p>Catat panen anggota, perbarui harga, lalu gunakan Simulasi Jual untuk menilai apakah menjual bersama lebih menguntungkan. Bila ya, buka batch di Jual Kolektif untuk mencatat setoran dan membagi hasilnya.</p>
           <Link href="/admin/simulasi" className="btn ad-start-btn"><AICalc /><span>Buka Simulasi Jual</span><AIArrow /></Link>
         </div>
       </section>
