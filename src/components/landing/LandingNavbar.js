@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase, configured } from '@/lib/supabase';
+import { rumahPeran } from '@/lib/peran';
 import LandingImage from './LandingImage';
 import { IconHome, IconLeaf, IconGrid, IconMail, IconUser, IconPod } from './Icons';
 
@@ -19,7 +20,7 @@ export default function LandingNavbar() {
       const { data: p } = await supabase.from('profiles').select('role').eq('id', s.session.user.id).single();
       if (!alive) return;
       setLoggedIn(true);
-      setDash(p?.role === 'admin' ? '/admin' : '/petani');
+      setDash(rumahPeran(p?.role));
     })();
     return () => { alive = false; };
   }, []);

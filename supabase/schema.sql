@@ -1,5 +1,10 @@
 -- =====================================================================
 -- KakaoKita - skema database (jalankan di Supabase -> SQL Editor)
+--
+-- PERHATIAN: bila supabase/multi_koperasi.sql sudah pernah dijalankan,
+-- JANGAN jalankan ulang file ini. Versi lama di sini akan menimpa aturan akses
+-- per koperasi (data antar-koperasi bisa saling terlihat). Bila terlanjur,
+-- segera jalankan lagi multi_koperasi.sql.
 -- =====================================================================
 
 -- 1. PROFIL PENGGUNA (satu baris per akun login) ----------------------

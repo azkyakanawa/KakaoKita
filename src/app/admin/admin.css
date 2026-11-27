@@ -220,3 +220,16 @@
 .jk-up { color: var(--hijau, #2e7d32); } .jk-down { color: var(--merah, #b3261e); }
 @media (max-width: 1280px) { .ad-stats.jk-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .ad-stats.jk-3 { grid-template-columns: 1fr; } }
+
+/* ---------------- Multi-koperasi ---------------- */
+.ad-kop { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 14px; border-radius: 999px; background: #fff7ea; border: 1px solid rgba(196, 150, 100, .3); font-size: 14px; font-weight: 700; color: var(--ad-brown); }
+.ad-kop svg { width: 16px; height: 16px; flex: none; }
+.pg-kop { display: grid; gap: 14px; }
+.pg-kop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pg-kop-head h3 { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pg-angka { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--abu, #6b5b4e); margin: 0; }
+.pg-angka b { color: var(--ad-ink, #2b1d14); }
+.pg-admins { display: flex; flex-wrap: wrap; gap: 8px; }
+.pg-admin { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 999px; background: #fbf1e3; font-size: 14px; }
+.pg-admin.off { opacity: .6; text-decoration: line-through; }
+.pg-admin .btn { padding: 4px 10px; font-size: 12px; }

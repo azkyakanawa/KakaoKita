@@ -1,20 +1,32 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase, configured } from '@/lib/supabase';
 import LandingImage from '@/components/landing/LandingImage';
-import { IconUser, IconPhone, IconMailFill, IconLock, IconEye, IconEyeOff, IconArrow, IconPod, IconSprout } from '@/components/landing/Icons';
+import { IconUser, IconPhone, IconMailFill, IconLock, IconEye, IconEyeOff, IconArrow, IconPod, IconSprout, IconHome } from '@/components/landing/Icons';
 import '../masuk/masuk.css'; // gaya dasar dibagi dengan halaman Masuk
 import './daftar.css';
 
 export default function DaftarPage() {
   const router = useRouter();
-  const [form, setForm] = useState({ nama: '', kontak: '', email: '', password: '' });
+  const [form, setForm] = useState({ nama: '', kontak: '', koperasi_id: '', email: '', password: '' });
+  const [koperasi, setKoperasi] = useState([]);
   const [lihat, setLihat] = useState(false);
   const [msg, setMsg] = useState('');
   const [loading, setLoading] = useState(false);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  // Daftar koperasi aktif untuk dipilih petani
+  useEffect(() => {
+    if (!configured) return;
+    supabase.from('koperasi').select('id, nama, lokasi').eq('is_active', true).order('nama')
+      .then(({ data }) => {
+        const list = data || [];
+        setKoperasi(list);
+        if (list.length === 1) setForm((f) => (f.koperasi_id ? f : { ...f, koperasi_id: list[0].id }));
+      });
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -23,11 +35,15 @@ export default function DaftarPage() {
       setMsg('Kata sandi minimal 6 karakter.');
       return;
     }
+    if (!form.koperasi_id) {
+      setMsg('Pilih koperasi tempat kamu bergabung.');
+      return;
+    }
     setLoading(true);
     const { data, error } = await supabase.auth.signUp({
       email: form.email.trim().toLowerCase(),
       password: form.password,
-      options: { data: { nama: form.nama.trim(), kontak: form.kontak.trim() } },
+      options: { data: { nama: form.nama.trim(), kontak: form.kontak.trim(), koperasi_id: form.koperasi_id } },
     });
     setLoading(false);
     if (error) {
@@ -36,7 +52,7 @@ export default function DaftarPage() {
     }
     if (data.session) {
       await supabase.auth.signOut();
-      router.replace('/masuk?daftar=1');
+      router.replace('/masuk?daftar=menunggu');
     } else {
       router.replace('/masuk?daftar=konfirmasi');
     }
@@ -111,6 +127,14 @@ export default function DaftarPage() {
             <label className="lg-field" htmlFor="kontak">
               <IconPhone className="lg-ico" />
               <input id="kontak" type="tel" inputMode="tel" autoComplete="tel" placeholder="No. WA / WhatsApp" value={form.kontak} onChange={set('kontak')} />
+            </label>
+
+            <label className="lg-field" htmlFor="koperasi">
+              <IconHome className="lg-ico" />
+              <select id="koperasi" required value={form.koperasi_id} onChange={set('koperasi_id')} aria-label="Koperasi">
+                <option value="">{koperasi.length ? 'Pilih Koperasi' : 'Memuat daftar koperasi...'}</option>
+                {koperasi.map((k) => <option key={k.id} value={k.id}>{k.nama}{k.lokasi ? ` - ${k.lokasi}` : ''}</option>)}
+              </select>
             </label>
 
             <label className="lg-field" htmlFor="email">

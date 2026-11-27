@@ -21,3 +21,10 @@
   .lg-reg .lg-or { font-size: 12px; margin: 16px 0 4px; }
   .lg-page.lg-reg .lg-login-link { font-size: 14px; }
 }
+
+/* Pilihan koperasi */
+.lg-field select {
+  flex: 1; min-width: 0; width: 100%; height: 100%; border: 0; outline: 0; background: transparent; padding: 0;
+  font: inherit; font-size: clamp(16px, 1.3vw, 21px); color: #2b1a10; cursor: pointer; margin: 0;
+}
+@media (max-width: 640px) { .lg-field select { font-size: 13.5px; } }

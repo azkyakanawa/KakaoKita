@@ -51,7 +51,7 @@ export default function DetailPetani() {
   }
 
   async function ubahStatus() {
-    const { error } = await supabase.from('profiles').update({ is_active: !p.is_active }).eq('id', id);
+    const { error } = await supabase.from('profiles').update({ is_active: !p.is_active, menunggu: false }).eq('id', id);
     if (error) setMsg(error.message); else load();
   }
 

@@ -61,7 +61,7 @@ export default function PetaniShell({ children }) {
                   <span className="pt-avatar big"><AIUser /></span>
                   <div>
                     <strong>{profile?.nama || 'Petani'}</strong>
-                    <span className="ad-role"><AICheck />Petani</span>
+                    <span className="ad-role"><AICheck />Petani{profile?.koperasi?.nama ? ` · ${profile.koperasi.nama}` : ''}</span>
                   </div>
                 </div>
                 <div className="pt-pop-links">

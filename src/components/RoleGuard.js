@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase, configured } from '@/lib/supabase';
+import { rumahPeran } from '@/lib/peran';
 
 const ProfileContext = createContext(null);
 export const useProfile = () => useContext(ProfileContext);
@@ -27,20 +28,33 @@ export default function RoleGuard({ role, children }) {
       }
       const { data: profile, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select('*, koperasi(id, nama, lokasi, is_active)')
         .eq('id', sess.session.user.id)
         .single();
       if (!active) return;
       if (error || !profile) {
-        setState({ status: 'error', profile: null, message: 'Profil tidak ditemukan. Coba keluar lalu masuk kembali.' });
+        setState({
+          status: 'error', profile: null,
+          message: /koperasi/.test(error?.message || '')
+            ? 'Database belum diperbarui untuk banyak koperasi. Jalankan supabase/multi_koperasi.sql di Supabase.'
+            : 'Profil tidak ditemukan. Coba keluar lalu masuk kembali.',
+        });
+        return;
+      }
+      if (profile.role !== role) {
+        router.replace(rumahPeran(profile.role));
+        return;
+      }
+      if (profile.role !== 'pengelola' && !profile.koperasi_id) {
+        setState({ status: 'error', profile, message: 'Akun kamu belum terhubung ke koperasi mana pun. Hubungi pengelola KakaoKita.' });
+        return;
+      }
+      if (profile.role !== 'pengelola' && profile.koperasi && !profile.koperasi.is_active) {
+        setState({ status: 'error', profile, message: `${profile.koperasi.nama} sedang dinonaktifkan. Hubungi pengelola KakaoKita.` });
         return;
       }
       if (!profile.is_active) {
         setState({ status: 'inactive', profile, message: '' });
-        return;
-      }
-      if (profile.role !== role) {
-        router.replace(profile.role === 'admin' ? '/admin' : '/petani');
         return;
       }
       setState({ status: 'ok', profile, message: '' });
@@ -71,7 +85,11 @@ export default function RoleGuard({ role, children }) {
   if (state.status === 'inactive') {
     return (
       <div className="container narrow">
-        <div className="alert info">Akun kamu belum aktif atau telah dinonaktifkan. Hubungi kepala koperasi.</div>
+        <div className="alert info">
+          {state.profile?.menunggu
+            ? `Pendaftaran kamu di ${state.profile?.koperasi?.nama || 'koperasi'} sedang menunggu persetujuan kepala koperasi. Silakan coba masuk lagi nanti.`
+            : `Akun kamu belum aktif atau telah dinonaktifkan. Hubungi kepala ${state.profile?.koperasi?.nama || 'koperasi'}.`}
+        </div>
         <button className="btn secondary" onClick={keluar}>Keluar</button>
       </div>
     );

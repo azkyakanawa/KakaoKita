@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { supabase, buatKlienSementara } from '@/lib/supabase';
 import { angka, tgl } from '@/lib/format';
 import { AIPlus } from '@/components/admin/AdminIcons';
+import { useProfile } from '@/components/RoleGuard';
 
 const KOSONG = { nama: '', sapaan: '', kontak: '', alamat: '', email: '', password: '' };
 
 export default function AnggotaPage() {
+  const profile = useProfile();
   const [rows, setRows] = useState([]);
   const [lahan, setLahan] = useState([]);
   const [msg, setMsg] = useState('');
@@ -39,9 +41,22 @@ export default function AnggotaPage() {
     return m;
   }, [lahan]);
 
+  const menunggu = rows.filter((r) => r.menunggu);
+  const anggota = rows.filter((r) => !r.menunggu);
+
   async function toggle(r) {
-    const { error } = await supabase.from('profiles').update({ is_active: !r.is_active }).eq('id', r.id);
+    const { error } = await supabase.from('profiles').update({ is_active: !r.is_active, menunggu: false }).eq('id', r.id);
     if (error) setMsg(error.message); else load();
+  }
+
+  // Pendaftar baru: setujui (aktifkan) atau tolak (tetap nonaktif, keluar dari daftar tunggu)
+  async function putuskan(r, setuju) {
+    if (!setuju && !confirm(`Tolak pendaftaran ${r.nama}? Akun tetap nonaktif.`)) return;
+    setMsg(''); setOk('');
+    const { error } = await supabase.from('profiles').update({ is_active: setuju, menunggu: false }).eq('id', r.id);
+    if (error) { setMsg(error.message); return; }
+    setOk(setuju ? `${r.nama} sekarang anggota aktif dan sudah bisa masuk.` : `Pendaftaran ${r.nama} ditolak.`);
+    load();
   }
 
   async function tambahPetani(e) {
@@ -55,7 +70,7 @@ export default function AnggotaPage() {
     const { data, error } = await temp.auth.signUp({
       email: f.email.trim().toLowerCase(),
       password: f.password,
-      options: { data: { nama: f.nama.trim(), kontak: f.kontak.trim() } },
+      options: { data: { nama: f.nama.trim(), kontak: f.kontak.trim(), koperasi_id: profile.koperasi_id } },
     });
     if (error) { setMsg(error.message); setLoading(false); return; }
     if (!data.user || (data.user.identities && data.user.identities.length === 0)) {
@@ -66,7 +81,7 @@ export default function AnggotaPage() {
 
     // Profil dibuat otomatis oleh database; lengkapi sapaan dan alamat sebagai admin.
     const { error: e2 } = await supabase.from('profiles')
-      .update({ sapaan: f.sapaan || null, alamat: f.alamat.trim() || null })
+      .update({ sapaan: f.sapaan || null, alamat: f.alamat.trim() || null, is_active: true, menunggu: false })
       .eq('id', data.user.id);
     setLoading(false);
     if (e2) { setMsg('Akun dibuat, tetapi sapaan/alamat belum tersimpan: ' + e2.message); load(); return; }
@@ -123,12 +138,37 @@ export default function AnggotaPage() {
         </form>
       )}
 
+      {menunggu.length > 0 && (
+        <div className="card table-wrap">
+          <h3>Menunggu persetujuan ({menunggu.length})</h3>
+          <p className="muted">Petani ini mendaftar sendiri dan memilih {profile.koperasi?.nama || 'koperasi Anda'}. Pastikan mereka benar anggota sebelum disetujui.</p>
+          <table>
+            <thead><tr><th>Nama</th><th>Kontak</th><th>Mendaftar</th><th>Aksi</th></tr></thead>
+            <tbody>
+              {menunggu.map((r) => (
+                <tr key={r.id}>
+                  <td><strong>{r.nama}</strong></td>
+                  <td>{r.kontak || '-'}</td>
+                  <td>{tgl(r.created_at)}</td>
+                  <td>
+                    <div className="ad-actions">
+                      <button className="btn small" onClick={() => putuskan(r, true)}>Setujui</button>
+                      <button className="btn small danger" onClick={() => putuskan(r, false)}>Tolak</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <div className="card table-wrap">
         <table>
           <thead><tr><th>Nama</th><th>Kontak</th><th>Lahan aktif</th><th>Terdaftar</th><th>Status</th><th>Aksi</th></tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan="6" className="muted">Belum ada petani terdaftar.</td></tr>}
-            {rows.map((r) => {
+            {anggota.length === 0 && <tr><td colSpan="6" className="muted">Belum ada petani terdaftar.</td></tr>}
+            {anggota.map((r) => {
               const l = ringkasLahan[r.id];
               return (
                 <tr key={r.id}>

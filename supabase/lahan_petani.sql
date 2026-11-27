@@ -3,6 +3,11 @@
 -- Jalankan sekali di Supabase: SQL Editor > New query > paste > Run.
 -- Aman dijalankan ulang (memakai "if not exists" / "drop policy if exists").
 --
+-- PERHATIAN: bila supabase/multi_koperasi.sql sudah pernah dijalankan,
+-- JANGAN jalankan ulang file ini. Versi lama di sini akan menimpa aturan akses
+-- per koperasi (data antar-koperasi bisa saling terlihat). Bila terlanjur,
+-- segera jalankan lagi multi_koperasi.sql.
+--
 -- Prinsip: lahan HANYA bisa ditambah, diubah, dan dihapus oleh admin
 -- (karena memuat jenis dan nomor dokumen yang harus diverifikasi).
 -- Petani hanya bisa MELIHAT lahan miliknya sendiri.

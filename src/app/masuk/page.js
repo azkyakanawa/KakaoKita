@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { rumahPeran } from '@/lib/peran';
 import { supabase, configured } from '@/lib/supabase';
 import LandingImage from '@/components/landing/LandingImage';
 import { IconMailFill, IconLock, IconEye, IconEyeOff, IconArrow, IconPod, IconSprout } from '@/components/landing/Icons';
@@ -20,7 +21,8 @@ export default function MasukPage() {
   useEffect(() => {
     const d = new URLSearchParams(window.location.search).get('daftar');
     if (d === '1') setInfo('Pendaftaran berhasil. Silakan masuk dengan email dan kata sandi tadi.');
-    if (d === 'konfirmasi') setInfo('Pendaftaran berhasil. Cek email untuk konfirmasi, lalu masuk di sini.');
+    if (d === 'menunggu') setInfo('Pendaftaran berhasil dan sedang menunggu persetujuan kepala koperasi. Kamu bisa masuk setelah akun diaktifkan.');
+    if (d === 'konfirmasi') setInfo('Pendaftaran berhasil. Cek email untuk konfirmasi. Setelah itu akun perlu disetujui kepala koperasi sebelum bisa dipakai.');
   }, []);
 
   async function submit(e) {
@@ -57,7 +59,7 @@ export default function MasukPage() {
       setMsg('Profil tidak ditemukan. Hubungi kepala koperasi.');
       return;
     }
-    router.replace(profile.role === 'admin' ? '/admin' : '/petani');
+    router.replace(rumahPeran(profile.role));
   }
 
   return (
