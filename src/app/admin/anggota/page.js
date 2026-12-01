@@ -6,7 +6,7 @@ import { angka, tgl } from '@/lib/format';
 import { AIPlus } from '@/components/admin/AdminIcons';
 import { useProfile } from '@/components/RoleGuard';
 
-const KOSONG = { nama: '', sapaan: '', kontak: '', alamat: '', email: '', password: '' };
+const KOSONG = { nama: '', sapaan: '', kontak: '', alamat: '', email: '', password: '', koperasi_id: '' };
 
 export default function AnggotaPage() {
   const profile = useProfile();
@@ -17,16 +17,22 @@ export default function AnggotaPage() {
   const [tambah, setTambah] = useState(false);
   const [f, setF] = useState(KOSONG);
   const [loading, setLoading] = useState(false);
+  const [koperasi, setKoperasi] = useState([]);
+  // Super admin dalam mode "Semua koperasi": tampilkan kolom koperasi dan pilihannya saat menambah petani.
+  const semua = Boolean(profile.isSuper && !profile.koperasi_id);
+  const namaKop = useMemo(() => Object.fromEntries(koperasi.map((k) => [k.id, k.nama])), [koperasi]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   async function load() {
-    const [p, l] = await Promise.all([
+    const [p, l, k] = await Promise.all([
       supabase.from('profiles').select('*').eq('role', 'petani').order('created_at', { ascending: false }),
       supabase.from('lands').select('petani_id, luas_ha, status'),
+      supabase.from('koperasi').select('id, nama').order('nama'),
     ]);
-    if (p.error || l.error) { setMsg((p.error || l.error).message); return; }
+    if (p.error || l.error || k.error) { setMsg((p.error || l.error || k.error).message); return; }
     setRows(p.data);
     setLahan(l.data);
+    setKoperasi(k.data);
   }
   useEffect(() => { load(); }, []);
 
@@ -63,6 +69,8 @@ export default function AnggotaPage() {
     e.preventDefault();
     setMsg(''); setOk('');
     if (f.password.length < 6) { setMsg('Password sementara minimal 6 karakter.'); return; }
+    const kopId = semua ? f.koperasi_id : profile.koperasi_id;
+    if (!kopId) { setMsg('Pilih koperasi petani ini.'); return; }
     setLoading(true);
 
     // Akun dibuat lewat klien sementara agar sesi admin tidak tertimpa.
@@ -70,7 +78,7 @@ export default function AnggotaPage() {
     const { data, error } = await temp.auth.signUp({
       email: f.email.trim().toLowerCase(),
       password: f.password,
-      options: { data: { nama: f.nama.trim(), kontak: f.kontak.trim(), koperasi_id: profile.koperasi_id } },
+      options: { data: { nama: f.nama.trim(), kontak: f.kontak.trim(), koperasi_id: kopId } },
     });
     if (error) { setMsg(error.message); setLoading(false); return; }
     if (!data.user || (data.user.identities && data.user.identities.length === 0)) {
@@ -131,6 +139,13 @@ export default function AnggotaPage() {
             <div className="field"><label htmlFor="a-pw">Password sementara</label>
               <input id="a-pw" className="input" type="text" required minLength={6} autoComplete="off" value={f.password} onChange={set('password')} /></div>
           </div>
+          {semua && (
+            <div className="field"><label htmlFor="a-kop">Koperasi</label>
+              <select id="a-kop" className="input" required value={f.koperasi_id} onChange={set('koperasi_id')}>
+                <option value="">Pilih koperasi</option>
+                {koperasi.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
+              </select></div>
+          )}
           <div className="ad-actions">
             <button className="btn" disabled={loading}>{loading ? 'Menyimpan...' : 'Simpan petani'}</button>
             <button type="button" className="btn secondary" onClick={() => setTambah(false)} disabled={loading}>Batal</button>
@@ -141,13 +156,14 @@ export default function AnggotaPage() {
       {menunggu.length > 0 && (
         <div className="card table-wrap">
           <h3>Menunggu persetujuan ({menunggu.length})</h3>
-          <p className="muted">Petani ini mendaftar sendiri dan memilih {profile.koperasi?.nama || 'koperasi Anda'}. Pastikan mereka benar anggota sebelum disetujui.</p>
+          <p className="muted">Petani ini mendaftar sendiri dan memilih {semua ? 'koperasinya masing-masing' : (profile.koperasi?.nama || 'koperasi Anda')}. Pastikan mereka benar anggota sebelum disetujui.</p>
           <table>
-            <thead><tr><th>Nama</th><th>Kontak</th><th>Mendaftar</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Nama</th>{semua && <th>Koperasi</th>}<th>Kontak</th><th>Mendaftar</th><th>Aksi</th></tr></thead>
             <tbody>
               {menunggu.map((r) => (
                 <tr key={r.id}>
                   <td><strong>{r.nama}</strong></td>
+                  {semua && <td>{namaKop[r.koperasi_id] || <span className="muted">Belum memilih</span>}</td>}
                   <td>{r.kontak || '-'}</td>
                   <td>{tgl(r.created_at)}</td>
                   <td>
@@ -165,15 +181,16 @@ export default function AnggotaPage() {
 
       <div className="card table-wrap">
         <table>
-          <thead><tr><th>Nama</th><th>Kontak</th><th>Lahan aktif</th><th>Terdaftar</th><th>Status</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Nama</th>{semua && <th>Koperasi</th>}<th>Kontak</th><th>Lahan aktif</th><th>Terdaftar</th><th>Status</th><th>Aksi</th></tr></thead>
           <tbody>
-            {anggota.length === 0 && <tr><td colSpan="6" className="muted">Belum ada petani terdaftar.</td></tr>}
+            {anggota.length === 0 && <tr><td colSpan={semua ? 7 : 6} className="muted">Belum ada petani terdaftar.</td></tr>}
             {anggota.map((r) => {
               const l = ringkasLahan[r.id];
               return (
                 <tr key={r.id}>
                   <td><Link href={`/admin/anggota/${r.id}`} className="ad-link"><strong>{r.sapaan ? `${r.sapaan} ` : ''}{r.nama}</strong></Link>
                     {r.alamat && <div className="muted">{r.alamat}</div>}</td>
+                  {semua && <td>{namaKop[r.koperasi_id] || '-'}</td>}
                   <td>{r.kontak || '-'}</td>
                   <td>{l ? `${l.n} lahan · ${angka(l.ha, 2)} ha` : <span className="muted">Belum ada</span>}</td>
                   <td>{tgl(r.created_at)}</td>

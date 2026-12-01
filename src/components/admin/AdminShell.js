@@ -22,8 +22,44 @@ const MENU = [
   { href: '/admin/pengumuman', label: 'Pengumuman', Icon: AIMegaphone },
 ];
 
-// pengelola = true dipakai halaman Pengelola Platform (menu dan info akun berbeda).
-export default function AdminShell({ children, menu = MENU, pengelola = false }) {
+// Super admin memilih koperasi yang sedang dikelola. Pilihan disimpan di profilnya
+// (profiles.koperasi_id; kosong = semua koperasi) dan dipakai aturan RLS di database.
+function PilihKoperasi({ profile }) {
+  const [list, setList] = useState([]);
+  const [simpan, setSimpan] = useState(false);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    supabase.from('koperasi').select('id, nama, lokasi, is_active').order('nama')
+      .then(({ data, error }) => { if (error) setErr(error.message); else setList(data); });
+  }, []);
+
+  async function ganti(e) {
+    setSimpan(true); setErr('');
+    const { error } = await supabase.from('profiles').update({ koperasi_id: e.target.value || null }).eq('id', profile.id);
+    if (error) { setErr(error.message); setSimpan(false); return; }
+    window.location.reload();
+  }
+
+  return (
+    <div className="ad-super">
+      <label className="ad-kop">
+        <AIGrid />
+        <span className="sr-only">Koperasi yang dikelola</span>
+        <select value={profile.koperasi_id || ''} onChange={ganti} disabled={simpan} aria-label="Koperasi yang dikelola">
+          <option value="">Semua koperasi</option>
+          {list.map((k) => <option key={k.id} value={k.id}>{k.nama}{k.lokasi ? ` · ${k.lokasi}` : ''}{k.is_active ? '' : ' (nonaktif)'}</option>)}
+        </select>
+      </label>
+      {!profile.koperasi_id && (
+        <span className="ad-super-note">Mode semua koperasi. Untuk menambah harga, pembeli, pengumuman, atau batch jual, pilih satu koperasi dulu.</span>
+      )}
+      {err && <span className="ad-super-note err">{err}</span>}
+    </div>
+  );
+}
+
+export default function AdminShell({ children }) {
   const pathname = usePathname();
   const router = useRouter();
   const profile = useProfile();
@@ -57,7 +93,8 @@ export default function AdminShell({ children, menu = MENU, pengelola = false })
   }
 
   const aktif = (href) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));
-  const idAdmin = profile?.id ? `${pengelola ? 'PGL' : 'ADM'}-${profile.id.replace(/-/g, '').slice(0, 4).toUpperCase()}` : '-';
+  const sup = Boolean(profile?.isSuper);
+  const idAdmin = profile?.id ? `${sup ? 'SA' : 'ADM'}-${profile.id.replace(/-/g, '').slice(0, 4).toUpperCase()}` : '-';
   const namaKoperasi = profile?.koperasi?.nama;
 
   return (
@@ -75,7 +112,7 @@ export default function AdminShell({ children, menu = MENU, pengelola = false })
           </Link>
 
           <nav className="ad-menu" aria-label="Menu admin">
-            {menu.map(({ href, label, Icon }) => (
+            {MENU.map(({ href, label, Icon }) => (
               <Link key={href} href={href} className={`ad-menu-item${aktif(href) ? ' active' : ''}`} aria-current={aktif(href) ? 'page' : undefined}>
                 <Icon /><span>{label}</span>
               </Link>
@@ -97,20 +134,20 @@ export default function AdminShell({ children, menu = MENU, pengelola = false })
                   <span className="ad-avatar big"><AIUser /></span>
                   <div>
                     <strong>{profile?.nama || 'Admin'}</strong>
-                    <span className="ad-role"><AICheck />{pengelola ? 'Pengelola Platform' : 'Administrator'}</span>
+                    <span className="ad-role"><AICheck />{sup ? 'Super Admin' : 'Administrator'}</span>
                   </div>
                 </div>
                 <dl className="ad-pop-info">
                   <div><AIUser /><dt>Nama</dt><dd>{profile?.nama || '-'}</dd></div>
                   <div><AIMail /><dt>Email</dt><dd>{email || '-'}</dd></div>
-                  <div><AIIdCard /><dt>{pengelola ? 'ID Pengelola' : 'ID Admin'}</dt><dd>{idAdmin}</dd></div>
-                  <div><AIShield /><dt>Jabatan</dt><dd>{pengelola ? 'Pengelola KakaoKita' : 'Kepala Koperasi'}</dd></div>
-                  {!pengelola && <div><AIGrid /><dt>Koperasi</dt><dd>{namaKoperasi || '-'}</dd></div>}
+                  <div><AIIdCard /><dt>{sup ? 'ID Super Admin' : 'ID Admin'}</dt><dd>{idAdmin}</dd></div>
+                  <div><AIShield /><dt>Jabatan</dt><dd>{sup ? 'Super Admin KakaoKita' : 'Kepala Koperasi'}</dd></div>
+                  <div><AIGrid /><dt>Koperasi</dt><dd>{sup ? (namaKoperasi || 'Semua koperasi') : (namaKoperasi || '-')}</dd></div>
                 </dl>
-                {!pengelola && <div className="ad-pop-links">
+                <div className="ad-pop-links">
                   <Link href="/admin/profil" role="menuitem"><AIGear /><span>Pengaturan Profil</span><AIChevronRight /></Link>
                   <Link href="/admin/profil#password" role="menuitem"><AILock /><span>Ubah Password</span><AIChevronRight /></Link>
-                </div>}
+                </div>
                 <button type="button" className="ad-logout" onClick={keluar}><AILogout /><span>Keluar dari Akun</span></button>
               </div>
             )}
@@ -119,7 +156,7 @@ export default function AdminShell({ children, menu = MENU, pengelola = false })
       </header>
 
       <main className="ad-main">
-        {!pengelola && namaKoperasi && (
+        {sup ? <PilihKoperasi profile={profile} /> : namaKoperasi && (
           <p className="ad-kop"><AIGrid /><span>{namaKoperasi}{profile?.koperasi?.lokasi ? ` · ${profile.koperasi.lokasi}` : ''}</span></p>
         )}
         {children}

@@ -27,15 +27,18 @@ export default function DetailBatch() {
   const [edit, setEdit] = useState(null); // null | objek nilai harga yang sedang diubah
 
   const load = useCallback(async () => {
-    const [b, i, p] = await Promise.all([
+    const [b, i] = await Promise.all([
       supabase.from('sales').select('*').eq('id', id).maybeSingle(),
       supabase.from('sale_items').select('*, profiles(nama)').eq('sale_id', id).order('created_at', { ascending: true }),
-      supabase.from('profiles').select('id, nama').eq('role', 'petani').eq('is_active', true).order('nama'),
     ]);
+    if (b.error || i.error) { setMemuat(false); setMsg((b.error || i.error).message); return; }
+    if (!b.data) { setMemuat(false); setMsg('Batch tidak ditemukan.'); return; }
+    // hanya petani aktif dari koperasi batch ini (penting untuk super admin)
+    let q = supabase.from('profiles').select('id, nama').eq('role', 'petani').eq('is_active', true).order('nama');
+    if (b.data.koperasi_id) q = q.eq('koperasi_id', b.data.koperasi_id);
+    const p = await q;
     setMemuat(false);
-    const err = b.error || i.error || p.error;
-    if (err) { setMsg(err.message); return; }
-    if (!b.data) { setMsg('Batch tidak ditemukan.'); return; }
+    if (p.error) { setMsg(p.error.message); return; }
     setS(b.data); setItems(i.data); setPetani(p.data);
   }, [id]);
   useEffect(() => { load(); }, [load]);

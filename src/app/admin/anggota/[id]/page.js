@@ -6,9 +6,12 @@ import { supabase } from '@/lib/supabase';
 import { angka, tgl } from '@/lib/format';
 import LahanForm from '@/components/admin/LahanForm';
 import { AIPlus, AIPin, AILand } from '@/components/admin/AdminIcons';
+import { useProfile } from '@/components/RoleGuard';
 
 export default function DetailPetani() {
   const { id } = useParams();
+  const profile = useProfile();
+  const [koperasi, setKoperasi] = useState([]);
   const [p, setP] = useState(null);
   const [lahan, setLahan] = useState([]);
   const [totalKg, setTotalKg] = useState(0);
@@ -50,6 +53,24 @@ export default function DetailPetani() {
     load();
   }
 
+  // Hanya super admin: memindah petani ke koperasi lain (panen dan lahannya ikut pindah).
+  useEffect(() => {
+    if (!profile?.isSuper) return;
+    supabase.from('koperasi').select('id, nama').order('nama').then(({ data }) => setKoperasi(data || []));
+  }, [profile?.isSuper]);
+
+  async function pindahKoperasi(e) {
+    const tujuan = e.target.value;
+    const nama = koperasi.find((k) => k.id === tujuan)?.nama || 'koperasi tersebut';
+    if (!tujuan || tujuan === p.koperasi_id) return;
+    if (!confirm(`Pindahkan ${p.nama} ke ${nama}? Data panen dan lahannya ikut pindah.`)) { e.target.value = p.koperasi_id || ''; return; }
+    setMsg(''); setOk('');
+    const { error } = await supabase.from('profiles').update({ koperasi_id: tujuan }).eq('id', id);
+    if (error) { setMsg(error.message); return; }
+    setOk(`${p.nama} sekarang anggota ${nama}.`);
+    load();
+  }
+
   async function ubahStatus() {
     const { error } = await supabase.from('profiles').update({ is_active: !p.is_active, menunggu: false }).eq('id', id);
     if (error) setMsg(error.message); else load();
@@ -85,6 +106,17 @@ export default function DetailPetani() {
         <div className="card"><div className="muted">Lahan aktif</div><div className="stat">{angka(totalHa, 2)} ha</div><div className="muted">{lahan.filter((l) => l.status === 'aktif').length} lahan</div></div>
         <div className="card"><div className="muted">Total panen tercatat</div><div className="stat">{angka(totalKg, 1)} kg</div><div className="muted">Terdaftar {tgl(p.created_at)}</div></div>
       </div>
+
+      {profile?.isSuper && (
+        <div className="card">
+          <div className="field" style={{ marginBottom: 0 }}><label htmlFor="d-kop">Koperasi</label>
+            <select id="d-kop" className="input" value={p.koperasi_id || ''} onChange={pindahKoperasi}>
+              {!p.koperasi_id && <option value="">Belum terhubung</option>}
+              {koperasi.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
+            </select></div>
+          <p className="muted" style={{ margin: '6px 0 0' }}>Hanya super admin yang bisa memindahkan petani ke koperasi lain.</p>
+        </div>
+      )}
 
       <form className="card" onSubmit={simpanData}>
         <h3>Data petani</h3>

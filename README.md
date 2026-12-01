@@ -4,8 +4,8 @@ Platform koperasi kakao digital (PWA) untuk kelompok tani di Lampung.
 Dibuat untuk LITERA Innovate 2026, subtema *Inovasi Digital untuk Produktivitas dan Pelayanan Publik*.
 
 Satu aplikasi melayani banyak koperasi dengan data terpisah. Tiga peran:
-- **Pengelola Platform:** menambah koperasi, mengaktifkan/menonaktifkan koperasi, dan menunjuk kepala koperasi (admin) tiap koperasi.
-- **Admin (kepala koperasi), satu atau lebih per koperasi:** menyetujui pendaftaran petani, kelola anggota, harga, panen, data pembeli dan tarif kirim, Simulasi Jual, Jual Kolektif, pengumuman.
+- **Super Admin (satu akun):** memakai dashboard admin yang sama, tetapi bisa melihat dan mengelola petani serta data dari **semua** koperasi. Di bagian atas dashboard ada pilihan *Semua koperasi* atau satu koperasi tertentu.
+- **Admin (kepala koperasi), satu atau lebih per koperasi:** hanya mengelola koperasinya sendiri: menyetujui pendaftaran petani, kelola anggota, harga, panen, data pembeli dan tarif kirim, Simulasi Jual, Jual Kolektif, pengumuman.
 - **Petani:** lihat harga dan grafik tren, riwayat panen sendiri, setoran dan bagian hasil Jual Kolektif, pengumuman.
 
 Teknologi: Next.js 14 (App Router, JavaScript), React 18, Supabase (PostgreSQL + Auth + RLS).
@@ -39,17 +39,24 @@ Teknologi: Next.js 14 (App Router, JavaScript), React 18, Supabase (PostgreSQL +
    ```
    Buka http://localhost:3000
 
-6. **Buat akun pengelola.** Daftar satu akun lewat halaman *Daftar* (pilih koperasi apa saja),
-   lalu di Supabase SQL Editor jalankan (ganti emailnya):
-   ```sql
-   update public.profiles set role = 'pengelola', koperasi_id = null, is_active = true, menunggu = false
-   where id = (select id from auth.users where email = 'email-pengelola@contoh.com');
-   ```
-   Keluar lalu masuk lagi. Akun tersebut kini masuk ke halaman **Kelola Koperasi** (`/pengelola`).
+6. **Buat akun super admin dan admin koperasi** (semuanya lewat Supabase):
+   - Buat akunnya di *Authentication, Users, Add user, Create new user*. Isi email dan
+     password, lalu centang *Auto Confirm User*.
+   - Di *SQL Editor*, tentukan perannya (ganti email dan nama koperasinya):
+     ```sql
+     -- satu akun super admin (bisa mengelola semua koperasi)
+     select public.jadikan_superadmin('superadmin@kakaokita.com');
 
-7. **Tambah koperasi dan admin-nya** dari halaman Kelola Koperasi: klik *Tambah Koperasi*,
-   lalu *+ Tambah admin* pada koperasi tersebut (pakai email akun yang sudah ada, atau isi
-   password sementara untuk membuatkan akun baru).
+     -- admin per koperasi; koperasi dibuat otomatis bila namanya belum ada
+     select public.jadikan_admin('admin1_ulubelu@kakaokita.com', 'Ulu Belu');
+     select public.jadikan_admin('admin2_ulubelu@kakaokita.com', 'Ulu Belu');
+     select public.jadikan_admin('admin1_pringsewu@kakaokita.com', 'Pringsewu');
+     ```
+   - Masuk di aplikasi dengan email dan password tadi. Admin dan super admin sama-sama
+     diarahkan ke dashboard admin.
+
+7. **Data koperasi** (lokasi, alamat, kontak) bisa dilengkapi di tabel `koperasi` lewat
+   *Table Editor*. Untuk menonaktifkan koperasi, ubah kolom `is_active` menjadi `false`.
 
 8. **Petani bergabung.** Petani mendaftar sendiri dan memilih koperasinya; akunnya menunggu
    sampai admin koperasi itu menekan *Setujui* di menu Anggota. Admin juga bisa langsung
@@ -58,15 +65,15 @@ Teknologi: Next.js 14 (App Router, JavaScript), React 18, Supabase (PostgreSQL +
 ## Banyak koperasi
 - Setiap tabel data punya kolom `koperasi_id`. Nilainya otomatis diisi koperasi admin yang
   sedang login, dan aturan RLS memastikan admin hanya membaca/menulis data koperasinya.
-- Hanya pengelola yang bisa mengubah peran atau koperasi seseorang (dijaga trigger di database).
+- Super admin melihat semua koperasi bila memilih *Semua koperasi*. Panen, lahan, dan setoran
+  otomatis mengikuti koperasi petaninya. Untuk menambah harga, pembeli, tarif, pengumuman, atau
+  batch jual, super admin perlu memilih satu koperasi dulu.
+- Peran admin dan super admin hanya bisa diatur lewat Supabase SQL Editor (dijaga trigger di
+  database). Admin biasa tidak bisa memindah petani ke koperasi lain; super admin bisa, dari
+  halaman detail petani (panen dan lahannya ikut pindah).
 - Menonaktifkan koperasi membuat admin dan petaninya tidak bisa masuk, tanpa menghapus data.
 - Saat `multi_koperasi.sql` pertama kali dijalankan, semua data lama dipindahkan ke koperasi
-  awal bernama *Koperasi KakaoKita* (bisa diganti namanya di halaman Kelola Koperasi).
-- Memindahkan petani ke koperasi lain beserta panen dan lahannya (lewat SQL Editor;
-  id koperasi bisa dilihat di tabel `koperasi`):
-  ```sql
-  select public.pindah_koperasi('petani@contoh.com', '<id-koperasi-tujuan>');
-  ```
+  awal bernama *Koperasi KakaoKita* (namanya bisa diganti di tabel `koperasi`).
 - Menghapus koperasi yang masih punya data ditolak database; nonaktifkan saja.
 - Jangan menjalankan ulang `schema.sql`, `lahan_petani.sql`, `jual_kolektif.sql`, atau `landing_harga.sql` setelah `multi_koperasi.sql`:
   versi lama akan menimpa aturan yang baru. Bila terlanjur, jalankan lagi `multi_koperasi.sql`.
@@ -114,7 +121,7 @@ supabase/           schema.sql, seed_demo.sql
 - Hak akses sebenarnya dijaga oleh *Row Level Security* di database (lihat `schema.sql`),
   bukan hanya oleh tampilan. Petani hanya dapat membaca panen miliknya dan tidak dapat
   membaca data pembeli atau tarif kirim.
-- Peran admin tidak bisa diambil lewat pendaftaran; hanya lewat SQL oleh pengelola.
+- Peran admin dan super admin tidak bisa diambil lewat pendaftaran; hanya lewat Supabase SQL Editor.
 
 ## Status fitur (untuk bagian progres proposal)
 Sudah ada: landing page + tombol install, login dan pendaftaran, pengalihan berdasarkan peran,

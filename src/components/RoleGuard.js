@@ -2,7 +2,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase, configured } from '@/lib/supabase';
-import { rumahPeran } from '@/lib/peran';
+import { rumahPeran, bolehMasuk } from '@/lib/peran';
 
 const ProfileContext = createContext(null);
 export const useProfile = () => useContext(ProfileContext);
@@ -41,16 +41,17 @@ export default function RoleGuard({ role, children }) {
         });
         return;
       }
-      if (profile.role !== role) {
+      if (!bolehMasuk(profile.role, role)) {
         router.replace(rumahPeran(profile.role));
         return;
       }
-      if (profile.role !== 'pengelola' && !profile.koperasi_id) {
-        setState({ status: 'error', profile, message: 'Akun kamu belum terhubung ke koperasi mana pun. Hubungi pengelola KakaoKita.' });
+      profile.isSuper = profile.role === 'superadmin';
+      if (!profile.isSuper && !profile.koperasi_id) {
+        setState({ status: 'error', profile, message: 'Akun kamu belum terhubung ke koperasi mana pun. Hubungi super admin KakaoKita.' });
         return;
       }
-      if (profile.role !== 'pengelola' && profile.koperasi && !profile.koperasi.is_active) {
-        setState({ status: 'error', profile, message: `${profile.koperasi.nama} sedang dinonaktifkan. Hubungi pengelola KakaoKita.` });
+      if (!profile.isSuper && profile.koperasi && !profile.koperasi.is_active) {
+        setState({ status: 'error', profile, message: `${profile.koperasi.nama} sedang dinonaktifkan. Hubungi super admin KakaoKita.` });
         return;
       }
       if (!profile.is_active) {

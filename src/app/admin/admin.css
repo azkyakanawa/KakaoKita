@@ -224,12 +224,9 @@
 /* ---------------- Multi-koperasi ---------------- */
 .ad-kop { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 14px; border-radius: 999px; background: #fff7ea; border: 1px solid rgba(196, 150, 100, .3); font-size: 14px; font-weight: 700; color: var(--ad-brown); }
 .ad-kop svg { width: 16px; height: 16px; flex: none; }
-.pg-kop { display: grid; gap: 14px; }
-.pg-kop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.pg-kop-head h3 { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pg-angka { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: var(--abu, #6b5b4e); margin: 0; }
-.pg-angka b { color: var(--ad-ink, #2b1d14); }
-.pg-admins { display: flex; flex-wrap: wrap; gap: 8px; }
-.pg-admin { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 999px; background: #fbf1e3; font-size: 14px; }
-.pg-admin.off { opacity: .6; text-decoration: line-through; }
-.pg-admin .btn { padding: 4px 10px; font-size: 12px; }
+.ad-kop select { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; padding: 0 2px; max-width: 70vw; }
+.ad-super { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 14px; }
+.ad-super .ad-kop { margin: 0; }
+.ad-super-note { font-size: 13px; color: var(--abu, #6b5b4e); }
+.ad-super-note.err { color: var(--merah, #b3261e); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
