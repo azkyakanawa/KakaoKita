@@ -1,7 +1,10 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { supabase, buatKlienSementara } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
+import { ambilDenganCache, pesanError } from '@/lib/offline';
+import { useSync, useSetelahSinkron } from '@/components/SyncProvider';
+import LahanForm from '@/components/admin/LahanForm';
 import { angka, tgl } from '@/lib/format';
 import { AIPlus } from '@/components/admin/AdminIcons';
 import { useProfile } from '@/components/RoleGuard';
@@ -18,23 +21,35 @@ export default function AnggotaPage() {
   const [f, setF] = useState(KOSONG);
   const [loading, setLoading] = useState(false);
   const [koperasi, setKoperasi] = useState([]);
+  const [dariCache, setDariCache] = useState(false);
+  const [lahanUntuk, setLahanUntuk] = useState(null); // { id | ref, nama }
+  const { items, online, kirim, hapusDraft, cobaLagi } = useSync();
   // Super admin dalam mode "Semua koperasi": tampilkan kolom koperasi dan pilihannya saat menambah petani.
   const semua = Boolean(profile.isSuper && !profile.koperasi_id);
   const namaKop = useMemo(() => Object.fromEntries(koperasi.map((k) => [k.id, k.nama])), [koperasi]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
-  async function load() {
-    const [p, l, k] = await Promise.all([
-      supabase.from('profiles').select('*').eq('role', 'petani').order('created_at', { ascending: false }),
-      supabase.from('lands').select('petani_id, luas_ha, status'),
-      supabase.from('koperasi').select('id, nama').order('nama'),
-    ]);
-    if (p.error || l.error || k.error) { setMsg((p.error || l.error || k.error).message); return; }
-    setRows(p.data);
-    setLahan(l.data);
-    setKoperasi(k.data);
-  }
-  useEffect(() => { load(); }, []);
+  const load = useCallback(async () => {
+    const r = await ambilDenganCache(`${profile.id}:anggota:${profile.koperasi_id || 'semua'}`, async () => {
+      const [p, l, k] = await Promise.all([
+        supabase.from('profiles').select('*').eq('role', 'petani').order('created_at', { ascending: false }),
+        supabase.from('lands').select('petani_id, luas_ha, status'),
+        supabase.from('koperasi').select('id, nama').order('nama'),
+      ]);
+      return { data: { p: p.data, l: l.data, k: k.data }, error: p.error || l.error || k.error };
+    });
+    if (r.error) { setMsg(pesanError(r.error)); return; }
+    setRows(r.data.p || []);
+    setLahan(r.data.l || []);
+    setKoperasi(r.data.k || []);
+    setDariCache(r.dariCache);
+  }, [profile.id, profile.koperasi_id]);
+  useEffect(() => { load(); }, [load]);
+  useSetelahSinkron(load);
+
+  const draftPetani = items.filter((i) => i.tipe === 'petani');
+  const draftLahan = items.filter((i) => i.tipe === 'lahan');
+  const jumlahDraftLahan = (ref) => draftLahan.filter((d) => d.data.petani_ref === ref).length;
 
   const ringkasLahan = useMemo(() => {
     const m = {};
@@ -52,7 +67,7 @@ export default function AnggotaPage() {
 
   async function toggle(r) {
     const { error } = await supabase.from('profiles').update({ is_active: !r.is_active, menunggu: false }).eq('id', r.id);
-    if (error) setMsg(error.message); else load();
+    if (error) setMsg(pesanError(error)); else load();
   }
 
   // Pendaftar baru: setujui (aktifkan) atau tolak (tetap nonaktif, keluar dari daftar tunggu)
@@ -60,7 +75,7 @@ export default function AnggotaPage() {
     if (!setuju && !confirm(`Tolak pendaftaran ${r.nama}? Akun tetap nonaktif.`)) return;
     setMsg(''); setOk('');
     const { error } = await supabase.from('profiles').update({ is_active: setuju, menunggu: false }).eq('id', r.id);
-    if (error) { setMsg(error.message); return; }
+    if (error) { setMsg(pesanError(error)); return; }
     setOk(setuju ? `${r.nama} sekarang anggota aktif dan sudah bisa masuk.` : `Pendaftaran ${r.nama} ditolak.`);
     load();
   }
@@ -73,34 +88,28 @@ export default function AnggotaPage() {
     if (!kopId) { setMsg('Pilih koperasi petani ini.'); return; }
     setLoading(true);
 
-    // Akun dibuat lewat klien sementara agar sesi admin tidak tertimpa.
-    const temp = buatKlienSementara();
-    const { data, error } = await temp.auth.signUp({
-      email: f.email.trim().toLowerCase(),
-      password: f.password,
-      options: { data: { nama: f.nama.trim(), kontak: f.kontak.trim(), koperasi_id: kopId } },
-    });
-    if (error) { setMsg(error.message); setLoading(false); return; }
-    if (!data.user || (data.user.identities && data.user.identities.length === 0)) {
-      setMsg('Email ini sudah terdaftar. Cari petaninya di daftar, atau pakai email lain.');
+    // Disimpan sebagai draft dulu; dikirim langsung bila online (akun dibuat lewat klien sementara
+    // agar sesi admin tidak tertimpa), atau otomatis nanti saat sinyal kembali.
+    try {
+      const h = await kirim({
+        tipe: 'petani',
+        data: {
+          nama: f.nama.trim(), sapaan: f.sapaan, kontak: f.kontak.trim(), alamat: f.alamat.trim(),
+          email: f.email.trim().toLowerCase(), password: f.password, koperasi_id: kopId,
+        },
+      });
+      if (h.status === 'ditolak') { setMsg(h.pesan); return; }
+      setOk(h.status === 'terkirim'
+        ? `Petani "${f.nama.trim()}" berhasil ditambahkan. Berikan email dan password sementara tadi kepada petani (bila diminta konfirmasi email, cek pengaturan Supabase).`
+        : `Petani "${f.nama.trim()}" tersimpan sebagai draft. Akunnya dibuat otomatis saat ada internet. Kamu sudah bisa menambah lahannya sekarang.`);
+      setF(KOSONG);
+      setTambah(false);
+      load();
+    } catch (err) {
+      setMsg(err.message || 'Gagal menyimpan petani.');
+    } finally {
       setLoading(false);
-      return;
     }
-
-    // Profil dibuat otomatis oleh database; lengkapi sapaan dan alamat sebagai admin.
-    const { error: e2 } = await supabase.from('profiles')
-      .update({ sapaan: f.sapaan || null, alamat: f.alamat.trim() || null, is_active: true, menunggu: false })
-      .eq('id', data.user.id);
-    setLoading(false);
-    if (e2) { setMsg('Akun dibuat, tetapi sapaan/alamat belum tersimpan: ' + e2.message); load(); return; }
-
-    setOk(
-      `Petani "${f.nama.trim()}" berhasil ditambahkan. Berikan email dan password sementara tadi kepada petani` +
-      (data.session ? '.' : ' (petani mungkin perlu konfirmasi email dulu, tergantung pengaturan Supabase).')
-    );
-    setF(KOSONG);
-    setTambah(false);
-    load();
   }
 
   return (
@@ -114,10 +123,52 @@ export default function AnggotaPage() {
 
       {msg && <div className="alert">{msg}</div>}
       {ok && <div className="alert success" role="status">{ok}</div>}
+      {dariCache && <div className="alert info">Sedang offline: menampilkan data tersimpan terakhir. Petani dan lahan baru disimpan sebagai draft.</div>}
+
+      {lahanUntuk && (
+        <LahanForm
+          key={lahanUntuk.id || lahanUntuk.ref}
+          petaniId={lahanUntuk.id}
+          petaniRef={lahanUntuk.ref}
+          petaniNama={lahanUntuk.nama}
+          onCancel={() => setLahanUntuk(null)}
+          onSaved={(info) => { setLahanUntuk(null); setOk(info); load(); }}
+        />
+      )}
+
+      {draftPetani.length > 0 && (
+        <div className="card table-wrap">
+          <h3>Petani draft ({draftPetani.length})</h3>
+          <p className="muted">Belum terdaftar di database. Akun dibuat otomatis begitu ada internet.</p>
+          <table>
+            <thead><tr><th>Nama</th>{semua && <th>Koperasi</th>}<th>Email</th><th>Lahan draft</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              {draftPetani.map((d) => (
+                <tr key={d.id}>
+                  <td><strong>{d.data.sapaan ? `${d.data.sapaan} ` : ''}{d.data.nama}</strong>{d.data.alamat && <div className="muted">{d.data.alamat}</div>}</td>
+                  {semua && <td>{namaKop[d.data.koperasi_id] || '-'}</td>}
+                  <td>{d.data.email}</td>
+                  <td>{jumlahDraftLahan(d.id)}</td>
+                  <td><span className={`badge-draft${d.status === 'gagal' ? ' gagal' : ''}`}>{d.status === 'gagal' ? 'Ditolak' : 'Draft'}</span>
+                    {d.pesan && <div className="muted">{d.pesan}</div>}</td>
+                  <td>
+                    <div className="ad-actions">
+                      {d.status !== 'gagal' && <button className="btn small" onClick={() => setLahanUntuk({ ref: d.id, nama: d.data.nama })}>Tambah lahan</button>}
+                      {d.status === 'gagal' && <button className="btn small secondary" onClick={() => cobaLagi(d.id)}>Coba lagi</button>}
+                      <button className="btn small danger" onClick={() => { if (confirm(`Hapus draft ${d.data.nama} beserta draft lahannya?`)) hapusDraft(d.id); }}>Hapus</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {tambah && (
         <form className="card" onSubmit={tambahPetani}>
           <h3>Tambah petani baru</h3>
+          {!online && <div className="alert info">Offline: petani disimpan sebagai draft. Password sementara tersimpan di perangkat ini sampai akunnya terbuat, lalu dihapus.</div>}
           <p className="muted">Admin membuatkan akun login untuk petani. Berikan email dan password sementara ini kepada petani, lalu sarankan menggantinya.</p>
           <div className="row">
             <div className="field"><label htmlFor="a-nama">Nama lengkap</label>
@@ -198,6 +249,7 @@ export default function AnggotaPage() {
                   <td>
                     <div className="ad-actions">
                       <Link href={`/admin/anggota/${r.id}`} className="btn small">Detail & Lahan</Link>
+                      <button className="btn small secondary" onClick={() => { setLahanUntuk({ id: r.id, nama: r.nama }); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>+ Lahan</button>
                       <button className="btn small secondary" onClick={() => toggle(r)}>{r.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>
                     </div>
                   </td>

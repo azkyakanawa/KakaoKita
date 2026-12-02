@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { konfirmasiKeluar, bersihkanSesiLokal } from '@/lib/offline';
 import { useProfile } from '@/components/RoleGuard';
 import LandingImage from '@/components/landing/LandingImage';
 import { AIGrid, AIUser, AIClipboard, AILogout, AIChevronDown, AICheck, AIPod, AITruck } from '@/components/admin/AdminIcons';
@@ -32,7 +33,9 @@ export default function PetaniShell({ children }) {
   useEffect(() => { setOpen(false); }, [pathname]);
 
   async function keluar() {
+    if (!(await konfirmasiKeluar())) return;
     await supabase.auth.signOut();
+    await bersihkanSesiLokal();
     router.replace('/masuk');
   }
 
@@ -66,6 +69,7 @@ export default function PetaniShell({ children }) {
                 </div>
                 <div className="pt-pop-links">
                   <Link href="/petani/profil" role="menuitem"><AIUser /><span>Profil Saya</span></Link>
+                  <Link href="/petani/setor" role="menuitem"><AIPod /><span>Setor Hasil Panen</span></Link>
                   <Link href="/petani/panen" role="menuitem"><AIClipboard /><span>Riwayat Panen</span></Link>
                   <Link href="/petani/jual" role="menuitem"><AITruck /><span>Jual Kolektif</span></Link>
                 </div>

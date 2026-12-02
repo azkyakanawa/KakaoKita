@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase, configured } from '@/lib/supabase';
 import { rumahPeran, bolehMasuk } from '@/lib/peran';
+import { errorJaringan, bersihkanSesiLokal, konfirmasiKeluar } from '@/lib/offline';
 
 const ProfileContext = createContext(null);
 export const useProfile = () => useContext(ProfileContext);
@@ -22,22 +23,48 @@ export default function RoleGuard({ role, children }) {
         return;
       }
       const { data: sess } = await supabase.auth.getSession();
-      if (!sess.session) {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      // Tanpa sinyal: pakai profil yang tersimpan dari login terakhir agar aplikasi tetap bisa dipakai.
+      const cadangan = () => {
+        try {
+          const c = JSON.parse(localStorage.getItem('kk_profil') || 'null');
+          if (c && (!sess.session || c.id === sess.session.user.id)) return c;
+        } catch { /* abaikan */ }
+        return null;
+      };
+      if (!sess.session && !(offline && cadangan())) {
         router.replace('/masuk');
         return;
       }
-      const { data: profile, error } = await supabase
-        .from('profiles')
-        .select('*, koperasi(id, nama, lokasi, is_active)')
-        .eq('id', sess.session.user.id)
-        .single();
+      let profile = null;
+      let error = null;
+      const pakaiCadangan = offline && cadangan();
+      if (pakaiCadangan) {
+        profile = pakaiCadangan;
+      } else {
+        try {
+          ({ data: profile, error } = await supabase
+            .from('profiles')
+            .select('*, koperasi(id, nama, lokasi, is_active)')
+            .eq('id', sess.session.user.id)
+            .single());
+        } catch (e) {
+          error = e;
+        }
+        if (error && errorJaringan(error) && cadangan()) { profile = cadangan(); error = null; }
+        if (profile && !error) {
+          try { localStorage.setItem('kk_profil', JSON.stringify(profile)); } catch { /* abaikan */ }
+        }
+      }
       if (!active) return;
       if (error || !profile) {
         setState({
           status: 'error', profile: null,
-          message: /koperasi/.test(error?.message || '')
-            ? 'Database belum diperbarui untuk banyak koperasi. Jalankan supabase/multi_koperasi.sql di Supabase.'
-            : 'Profil tidak ditemukan. Coba keluar lalu masuk kembali.',
+          message: errorJaringan(error)
+            ? 'Tidak ada sinyal dan profil belum tersimpan di perangkat ini. Hubungkan ke internet lalu muat ulang.'
+            : /koperasi/.test(error?.message || '')
+              ? 'Database belum diperbarui untuk banyak koperasi. Jalankan supabase/multi_koperasi.sql di Supabase.'
+              : 'Profil tidak ditemukan. Coba keluar lalu masuk kembali.',
         });
         return;
       }
@@ -68,7 +95,9 @@ export default function RoleGuard({ role, children }) {
   }, [role, router]);
 
   async function keluar() {
+    if (!(await konfirmasiKeluar())) return;
     await supabase.auth.signOut();
+    await bersihkanSesiLokal();
     router.replace('/masuk');
   }
 

@@ -146,7 +146,7 @@ export default function DetailPetani() {
           petaniId={id}
           lahan={formLahan === 'baru' ? null : formLahan}
           onCancel={() => setFormLahan(null)}
-          onSaved={() => { setFormLahan(null); setOk('Data lahan tersimpan.'); load(); }}
+          onSaved={(info) => { setFormLahan(null); setOk(typeof info === 'string' ? info : 'Data lahan tersimpan.'); load(); }}
         />
       )}
 

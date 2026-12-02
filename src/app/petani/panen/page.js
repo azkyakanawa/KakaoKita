@@ -1,25 +1,36 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/RoleGuard';
 import { angka, tgl } from '@/lib/format';
+import { ambilDenganCache, pesanError } from '@/lib/offline';
+import { useSetelahSinkron } from '@/components/SyncProvider';
 
 export default function RiwayatPanen() {
   const profile = useProfile();
   const [rows, setRows] = useState([]);
   const [msg, setMsg] = useState('');
 
-  useEffect(() => {
-    supabase.from('harvests').select('*').eq('petani_id', profile.id).order('tanggal', { ascending: false })
-      .then(({ data, error }) => { if (error) setMsg(error.message); else setRows(data); });
+  const [dariCache, setDariCache] = useState(false);
+
+  const muat = useCallback(async () => {
+    const r = await ambilDenganCache(`${profile.id}:riwayat-panen`, () =>
+      supabase.from('harvests').select('*').eq('petani_id', profile.id).order('tanggal', { ascending: false }));
+    if (r.error) { setMsg(pesanError(r.error)); return; }
+    setMsg(''); setRows(r.data); setDariCache(r.dariCache);
   }, [profile.id]);
+  useEffect(() => { muat(); }, [muat]);
+  useSetelahSinkron(muat);
 
   const total = rows.reduce((a, r) => a + Number(r.berat_kg), 0);
 
   return (
     <>
       <h1>Riwayat Panen</h1>
+      <p><Link href="/petani/setor" className="btn">+ Setor Hasil Panen</Link></p>
       {msg && <div className="alert">{msg}</div>}
+      {dariCache && <div className="alert info">Menampilkan data tersimpan terakhir (sedang offline).</div>}
       <div className="card">
         <div className="muted">Total panen tercatat</div>
         <div className="stat">{angka(total, 1)} kg</div>

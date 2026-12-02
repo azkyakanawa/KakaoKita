@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { konfirmasiKeluar, bersihkanSesiLokal } from '@/lib/offline';
 import { useProfile } from '@/components/RoleGuard';
 
 export default function AppShell({ links, subtitle, children }) {
@@ -10,7 +11,9 @@ export default function AppShell({ links, subtitle, children }) {
   const profile = useProfile();
 
   async function keluar() {
+    if (!(await konfirmasiKeluar())) return;
     await supabase.auth.signOut();
+    await bersihkanSesiLokal();
     router.replace('/masuk');
   }
 

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { pesanError } from '@/lib/offline';
 import { useProfile } from '@/components/RoleGuard';
 import { rupiah, angka, tgl } from '@/lib/format';
 import { panenPerBulan, estimasiPendapatan, persenBulanan, sapaNama, kunciBulan } from '@/lib/petani';
@@ -37,7 +38,7 @@ export default function PetaniBeranda() {
       ]);
       setMuat(false);
       const err = h.error || l.error || p.error || a.error;
-      if (err) { setMsg(err.message); return; }
+      if (err) { setMsg(pesanError(err)); return; }
       setHarvests(h.data); setLands(l.data); setHarga(p.data); setAnn(a.data);
     }
     load();
@@ -70,7 +71,9 @@ export default function PetaniBeranda() {
         </div>
       </section>
 
-      {msg && <div className="alert">{msg}</div>}
+      <Link href="/petani/setor" className="btn pt-setor">+ Setor Hasil Panen</Link>
+
+      {msg && <div className="alert info">{msg}</div>}
 
       <section className="pt-stats" aria-label="Ringkasan">
         <article className="pt-stat">

@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { kecilkanFoto } from '@/lib/foto';
+import { useSync } from '@/components/SyncProvider';
+import { pesanError } from '@/lib/offline';
 
 const DOKUMEN = [
   'SHM (Sertifikat Hak Milik)',
@@ -13,7 +15,10 @@ const DOKUMEN = [
 ];
 
 // Form tambah / ubah lahan. Hanya dipakai admin; petani tidak punya akses menulis (diatur RLS).
-export default function LahanForm({ petaniId, lahan, onSaved, onCancel }) {
+// Lahan baru bisa dibuat tanpa sinyal (disimpan sebagai draft). Untuk petani yang masih draft,
+// berikan petaniRef (id draft petani) sebagai ganti petaniId. Mengubah lahan butuh internet.
+export default function LahanForm({ petaniId, petaniRef, petaniNama, lahan, onSaved, onCancel }) {
+  const { kirim } = useSync();
   const edit = Boolean(lahan);
   const [f, setF] = useState({
     nama: lahan?.nama || '',
@@ -40,6 +45,32 @@ export default function LahanForm({ petaniId, lahan, onSaved, onCancel }) {
 
     setLoading(true);
     try {
+      if (!edit) {
+        // Lahan baru: simpan sebagai draft dulu, kirim langsung bila online.
+        const blob = file ? await kecilkanFoto(file) : null;
+        const h = await kirim({
+          tipe: 'lahan',
+          data: {
+            ...(petaniRef ? { petani_ref: petaniRef } : { petani_id: petaniId }),
+            petani_nama: petaniNama,
+            nama: f.nama.trim(),
+            desa: f.desa.trim() || null,
+            kecamatan: f.kecamatan.trim() || null,
+            luas_ha: luas,
+            status: f.status,
+            jenis_dokumen: f.jenis_dokumen || null,
+            nomor_dokumen: f.nomor_dokumen.trim() || null,
+            catatan: f.catatan.trim() || null,
+          },
+          foto: blob,
+        });
+        if (h.status === 'ditolak') throw new Error(h.pesan);
+        onSaved(h.status === 'draft'
+          ? `Lahan "${f.nama.trim()}" tersimpan sebagai draft. Akan masuk database otomatis saat online.`
+          : `Lahan "${f.nama.trim()}" tersimpan.`);
+        return;
+      }
+
       let foto_url = hapusFoto ? null : lahan?.foto_url || null;
       let foto_path = hapusFoto ? null : lahan?.foto_path || null;
       const fotoLama = lahan?.foto_path || null;
@@ -80,7 +111,7 @@ export default function LahanForm({ petaniId, lahan, onSaved, onCancel }) {
       if (fotoLama && fotoLama !== foto_path) await supabase.storage.from('lahan').remove([fotoLama]);
       onSaved();
     } catch (err) {
-      setMsg(err.message || 'Gagal menyimpan lahan.');
+      setMsg(pesanError(err) || 'Gagal menyimpan lahan.');
     } finally {
       setLoading(false);
     }

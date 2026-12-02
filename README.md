@@ -6,7 +6,7 @@ Dibuat untuk LITERA Innovate 2026, subtema *Inovasi Digital untuk Produktivitas 
 Satu aplikasi melayani banyak koperasi dengan data terpisah. Tiga peran:
 - **Super Admin (satu akun):** memakai dashboard admin yang sama, tetapi bisa melihat dan mengelola petani serta data dari **semua** koperasi. Di bagian atas dashboard ada pilihan *Semua koperasi* atau satu koperasi tertentu.
 - **Admin (kepala koperasi), satu atau lebih per koperasi:** hanya mengelola koperasinya sendiri: menyetujui pendaftaran petani, kelola anggota, harga, panen, data pembeli dan tarif kirim, Simulasi Jual, Jual Kolektif, pengumuman.
-- **Petani:** lihat harga dan grafik tren, riwayat panen sendiri, setoran dan bagian hasil Jual Kolektif, pengumuman.
+- **Petani:** lihat harga dan grafik tren, setor hasil panen (bisa offline), riwayat panen sendiri, setoran dan bagian hasil Jual Kolektif, pengumuman.
 
 Teknologi: Next.js 14 (App Router, JavaScript), React 18, Supabase (PostgreSQL + Auth + RLS).
 
@@ -23,7 +23,8 @@ Teknologi: Next.js 14 (App Router, JavaScript), React 18, Supabase (PostgreSQL +
 
 2. **Buat proyek Supabase**, lalu buka *SQL Editor* dan jalankan isi file `supabase/schema.sql`.
    Lalu jalankan berurutan `supabase/jual_kolektif.sql` (Jual Kolektif) dan
-   `supabase/multi_koperasi.sql` (dukungan banyak koperasi).
+   `supabase/multi_koperasi.sql` (dukungan banyak koperasi), lalu `supabase/offline_sync.sql`
+   (petani bisa menyetor hasil panen sendiri, dipakai mode offline).
    (Opsional untuk demo) jalankan juga `supabase/seed_demo.sql` untuk data contoh bertanda *Simulasi*.
 
 3. **Matikan konfirmasi email** agar pendaftaran langsung bisa dipakai saat demo:
@@ -78,6 +79,35 @@ Teknologi: Next.js 14 (App Router, JavaScript), React 18, Supabase (PostgreSQL +
 - Jangan menjalankan ulang `schema.sql`, `lahan_petani.sql`, `jual_kolektif.sql`, atau `landing_harga.sql` setelah `multi_koperasi.sql`:
   versi lama akan menimpa aturan yang baru. Bila terlanjur, jalankan lagi `multi_koperasi.sql`.
 - Harga di beranda adalah rata-rata harga lokal kering terbaru dari semua koperasi aktif.
+
+## Mode offline
+Aplikasi tetap bisa dibuka dan dipakai tanpa sinyal (cocok untuk area kebun). Yang bisa dilakukan offline:
+- **Petani:** menyetor hasil panen (menu *Setor Hasil Panen*).
+- **Admin:** mendaftarkan petani baru, menambah lahan (termasuk foto), dan mencatat panen anggota.
+
+Cara kerjanya:
+- Saat offline, data **tidak dikirim ke database**; ia disimpan sebagai **draft** di perangkat (IndexedDB)
+  dan muncul dengan label *Draft*. Bilah status di bawah layar menampilkan jumlah draft.
+- Begitu perangkat online, draft **diunggah otomatis** (juga bisa lewat tombol *Unggah sekarang*).
+  Draft yang ditolak server (mis. email sudah terdaftar) ditandai *Ditolak* dengan alasannya;
+  admin/petani bisa memperbaikinya atau menghapusnya.
+- Tiap draft punya id unik, jadi bila unggahan terputus lalu diulang, data tidak menjadi dobel.
+- Petani yang masih draft sudah bisa diberi lahan dan catatan panen; semuanya diunggah berurutan
+  (petani lebih dulu, lalu lahan dan panen miliknya).
+- Halaman yang pernah dibuka disimpan service worker, dan data terakhir (daftar petani, panen) disimpan
+  agar tetap tampil saat offline. **Buka aplikasi sekali saat online** supaya halaman dan datanya tersimpan.
+
+Batasan yang perlu diketahui:
+- **Login dan daftar akun butuh internet**; sesi yang sudah masuk tetap bisa dipakai offline.
+  Jangan keluar akun saat offline bila masih ada draft (aplikasi akan memperingatkan).
+- Mengubah atau menghapus data yang sudah ada tetap butuh internet. Hanya data baru yang bisa jadi draft.
+- Password sementara petani baru tersimpan di perangkat admin selama masih draft, lalu hilang setelah akun dibuat.
+- Draft hanya diunggah oleh akun yang membuatnya, di perangkat yang sama.
+- Setoran petani ditandai *Setoran petani* di Catatan Panen admin. Petani tidak bisa mengubah atau
+  menghapus catatan panen; admin bisa menghapus bila ada kekeliruan. Batas satu setoran: 50.000 kg,
+  tanggal maksimal 60 hari ke belakang.
+- Service worker hanya aktif di versi production. Untuk mencoba offline di laptop: `npm run build`,
+  `npm start`, buka aplikasi, lalu matikan internet (atau DevTools, Network, Offline).
 
 ## Jual Kolektif
 Admin membuka *batch* penjualan (menu **Jual Kolektif**), mencatat setoran kg tiap petani,

@@ -132,3 +132,6 @@
 
 .pt-chart-wrap { overflow-x: auto; }
 @media (max-width: 640px) { .pt-chart { min-width: 540px; } }
+
+/* Tombol cepat setor hasil di beranda petani */
+.pt-setor { display: inline-block; margin: 0 0 14px; }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { konfirmasiKeluar, bersihkanSesiLokal } from '@/lib/offline';
 import { useProfile } from '@/components/RoleGuard';
 import LandingImage from '@/components/landing/LandingImage';
 import {
@@ -88,7 +89,9 @@ export default function AdminShell({ children }) {
   useEffect(() => { setOpen(false); }, [pathname]);
 
   async function keluar() {
+    if (!(await konfirmasiKeluar())) return;
     await supabase.auth.signOut();
+    await bersihkanSesiLokal();
     router.replace('/masuk');
   }
 
