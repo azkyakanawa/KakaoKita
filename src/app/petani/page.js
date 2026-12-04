@@ -9,7 +9,7 @@ import { ambilDenganCache } from '@/lib/offline';
 import { panenPerBulan, estimasiPendapatan, persenBulanan, sapaNama, kunciBulan } from '@/lib/petani';
 import TrenPanenChart from '@/components/petani/TrenPanenChart';
 import { IconSprout, IconCoins } from '@/components/landing/Icons';
-import { AIPod, AIBars, AICalendar, AIPin, AILand, AIChevronRight, AIArrow, AIMegaphone } from '@/components/admin/AdminIcons';
+import { AIPod, AIBars, AICalendar, AIPin, AILand, AIChevronRight, AIArrow, AIMegaphone, AITruck } from '@/components/admin/AdminIcons';
 
 function Delta({ nilai, satuan = '%', kosong }) {
   if (nilai == null) return <p className="pt-delta flat">{kosong}</p>;
@@ -84,18 +84,6 @@ export default function PetaniBeranda() {
 
       <Link href="/petani/setor" className="btn pt-setor">+ Setor Hasil Panen</Link>
 
-      {batch.length > 0 && (
-        <Link href="/petani/jual" className="pt-batch">
-          <span className="pt-batch-judul">Ada {batch.length} batch Jual Kolektif dibuka</span>
-          {batch.slice(0, 2).map((b) => (
-            <span className="pt-batch-baris" key={b.id}>
-              {b.judul}: <b>{rupiah(b.harga_bersih)}/kg</b>{b.ikut ? ` · kamu ikut ${angka(b.berat_kg, 1)} kg` : ' · belum ikut'}
-            </span>
-          ))}
-          <span className="pt-batch-aksi">Lihat detail dan perkiraan pendapatan →</span>
-        </Link>
-      )}
-
       {msg && <div className="alert info">{msg}</div>}
 
       <section className="pt-stats" aria-label="Ringkasan">
@@ -162,6 +150,34 @@ export default function PetaniBeranda() {
                 <Link href="/petani/lahan" className="pt-detail-btn"><span>Lihat Detail</span><AIArrow /></Link>
               </div>
             ))}
+          </section>
+
+          <section className="pt-card">
+            <div className="pt-card-head">
+              <h2><AITruck /><span>Jual Kolektif</span></h2>
+              <Link href="/petani/jual" className="pt-more">Lihat semua</Link>
+            </div>
+            {batch.length === 0 && <p className="pt-empty">Belum ada batch penjualan yang dibuka. Batch dari koperasi akan tampil di sini.</p>}
+            {batch.length > 0 && (
+              <div className="pt-tabel-wrap">
+                <table className="pt-tabel">
+                  <thead><tr><th>Batch</th><th>Harga bersih</th><th>Terkumpul</th><th>Status kamu</th></tr></thead>
+                  <tbody>
+                    {batch.slice(0, 4).map((b) => (
+                      <tr key={b.id}>
+                        <td><Link href="/petani/jual"><b>{b.judul}</b></Link>{b.kota_tujuan && <small>{b.kota_tujuan}</small>}</td>
+                        <td>{rupiah(b.harga_bersih)}/kg</td>
+                        <td>{angka(b.total_batch_kg, 0)} kg</td>
+                        <td>{b.ikut
+                          ? <span className="pt-badge ok">{angka(b.berat_kg, 1)} kg · {rupiah(b.pendapatan)}</span>
+                          : <span className="pt-badge off">Belum ikut</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {batch.length > 0 && <Link href="/petani/jual" className="pt-detail-btn pt-batch-btn"><span>Hitung perkiraan pendapatan</span><AIArrow /></Link>}
           </section>
         </div>
 

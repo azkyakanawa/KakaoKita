@@ -51,6 +51,9 @@ export default function PetaniShell({ children }) {
           <Link href="/petani" className="pt-home" aria-current={pathname === '/petani' ? 'page' : undefined}>
             <AIGrid /><span>Beranda</span>
           </Link>
+          <Link href="/petani/jual" className="pt-home pt-nav2" aria-current={pathname.startsWith('/petani/jual') ? 'page' : undefined}>
+            <AITruck /><span>Jual Kolektif</span>
+          </Link>
 
           <div className="pt-user" ref={box}>
             <button type="button" className="pt-user-btn" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} aria-label="Menu akun">
