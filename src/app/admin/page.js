@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { rupiah, angka, tgl } from '@/lib/format';
-import { AICalendar, AIMegaphone, AICalc, AIArrow } from '@/components/admin/AdminIcons';
+import { AICalendar, AIMegaphone, AITruck, AIArrow } from '@/components/admin/AdminIcons';
 
 export default function AdminRingkasan() {
   const [stat, setStat] = useState({ petani: 0, totalKg: 0, lokal: null, tujuan: null });
@@ -62,8 +62,8 @@ export default function AdminRingkasan() {
         <span className="ad-start-icon"><AIMegaphone /></span>
         <div>
           <h3>Mulai dari sini</h3>
-          <p>Catat panen anggota, perbarui harga, lalu gunakan Simulasi Jual untuk menilai apakah menjual bersama lebih menguntungkan. Bila ya, buka batch di Jual Kolektif untuk mencatat setoran dan membagi hasilnya.</p>
-          <Link href="/admin/simulasi" className="btn ad-start-btn"><AICalc /><span>Buka Simulasi Jual</span><AIArrow /></Link>
+          <p>Catat panen anggota, perbarui harga, lalu buka batch di Jual Kolektif. Form batch langsung menampilkan harga bersih untuk petani dan selisihnya dengan harga pengepul lokal. Setoran dan pembagian hasil dicatat di batch yang sama.</p>
+          <Link href="/admin/jual" className="btn ad-start-btn"><AITruck /><span>Buka Jual Kolektif</span><AIArrow /></Link>
         </div>
       </section>
     </>

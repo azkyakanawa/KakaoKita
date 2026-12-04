@@ -7,7 +7,7 @@ import { konfirmasiKeluar, bersihkanSesiLokal } from '@/lib/offline';
 import { useProfile } from '@/components/RoleGuard';
 import LandingImage from '@/components/landing/LandingImage';
 import {
-  AIGrid, AIUsers, AITrend, AILeaf, AIHandshake, AICalc, AIMegaphone, AIUser, AIMail, AIIdCard,
+  AIGrid, AIUsers, AITrend, AILeaf, AIHandshake, AIMegaphone, AIUser, AIMail, AIIdCard,
   AIShield, AIGear, AILock, AILogout, AIChevronDown, AIChevronRight, AICheck, AIPod, AITruck,
 } from './AdminIcons';
 import '@/app/admin/admin.css';
@@ -18,7 +18,6 @@ const MENU = [
   { href: '/admin/harga', label: 'Harga', Icon: AITrend },
   { href: '/admin/panen', label: 'Panen', Icon: AILeaf },
   { href: '/admin/pembeli', label: 'Pembeli & Tarif', Icon: AIHandshake },
-  { href: '/admin/simulasi', label: 'Simulasi Jual', Icon: AICalc },
   { href: '/admin/jual', label: 'Jual Kolektif', Icon: AITruck },
   { href: '/admin/pengumuman', label: 'Pengumuman', Icon: AIMegaphone },
 ];
