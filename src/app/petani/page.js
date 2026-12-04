@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { pesanError } from '@/lib/offline';
 import { useProfile } from '@/components/RoleGuard';
 import { rupiah, angka, tgl } from '@/lib/format';
+import { ambilDenganCache } from '@/lib/offline';
 import { panenPerBulan, estimasiPendapatan, persenBulanan, sapaNama, kunciBulan } from '@/lib/petani';
 import TrenPanenChart from '@/components/petani/TrenPanenChart';
 import { IconSprout, IconCoins } from '@/components/landing/Icons';
@@ -26,6 +27,16 @@ export default function PetaniBeranda() {
   const [msg, setMsg] = useState('');
   const [muat, setMuat] = useState(true);
   const [bulan, setBulan] = useState(6);
+  const [batch, setBatch] = useState([]);
+
+  // Batch Jual Kolektif yang sedang dibuka (kosong bila fitur belum aktif; tidak mengganggu halaman).
+  useEffect(() => {
+    let batal = false;
+    ambilDenganCache(`${profile.id}:jual-koperasi`, () => supabase.rpc('jual_kolektif_koperasi_saya')).then((r) => {
+      if (!batal && !r.error && Array.isArray(r.data)) setBatch(r.data.filter((b) => b.status === 'dibuka'));
+    });
+    return () => { batal = true; };
+  }, [profile.id]);
 
   useEffect(() => {
     async function load() {
@@ -72,6 +83,18 @@ export default function PetaniBeranda() {
       </section>
 
       <Link href="/petani/setor" className="btn pt-setor">+ Setor Hasil Panen</Link>
+
+      {batch.length > 0 && (
+        <Link href="/petani/jual" className="pt-batch">
+          <span className="pt-batch-judul">Ada {batch.length} batch Jual Kolektif dibuka</span>
+          {batch.slice(0, 2).map((b) => (
+            <span className="pt-batch-baris" key={b.id}>
+              {b.judul}: <b>{rupiah(b.harga_bersih)}/kg</b>{b.ikut ? ` · kamu ikut ${angka(b.berat_kg, 1)} kg` : ' · belum ikut'}
+            </span>
+          ))}
+          <span className="pt-batch-aksi">Lihat detail dan perkiraan pendapatan →</span>
+        </Link>
+      )}
 
       {msg && <div className="alert info">{msg}</div>}
 

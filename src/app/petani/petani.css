@@ -152,3 +152,9 @@
 .jk-status.kirim { background: #dbe9fb; color: #1d4f91; }
 .jk-status.selesai { background: #dff3dc; color: #1f6b2a; }
 .jk-status.batal { background: #f7dcd8; color: #922a1c; }
+
+/* Kartu batch Jual Kolektif di beranda petani */
+.pt-batch { display: flex; flex-direction: column; gap: 4px; margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: #fdeec4; border: 1px solid #ecd9ae; color: #3b2a1e; text-decoration: none; }
+.pt-batch-judul { font-weight: 800; }
+.pt-batch-baris { font-size: 14px; }
+.pt-batch-aksi { margin-top: 4px; font-size: 13px; font-weight: 700; color: #7a4a14; }
