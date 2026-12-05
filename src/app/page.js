@@ -4,6 +4,7 @@ import LandingNavbar from '@/components/landing/LandingNavbar';
 import InstallBanner from '@/components/landing/InstallBanner';
 import LandingImage from '@/components/landing/LandingImage';
 import HargaCard from '@/components/landing/HargaCard';
+import LandingAnimasi from '@/components/landing/LandingAnimasi';
 import {
   IconBars, IconPlay, IconArrow, IconUsers, IconMailFill, IconPhone, IconPin,
   IconCoins, IconSprout, IconGlobe, IconMail, IconLeaf,
@@ -178,6 +179,7 @@ export default function Landing() {
       </footer>
 
       <InstallBanner />
+      <LandingAnimasi />
     </div>
   );
 }

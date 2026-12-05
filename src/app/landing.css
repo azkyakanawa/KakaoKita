@@ -351,3 +351,25 @@
 @media (prefers-reduced-motion: reduce) {
   .lp-btn, .lp-pill { transition: none; }
 }
+
+/* ---------- Animasi scroll (GSAP) ---------- */
+/* Judul per kata: tiap kata dibungkus "topeng" agar naik dari bawah garis. */
+.lp-page .lp-kata { display: inline-block; overflow: hidden; vertical-align: top; padding: .1em 0 .16em; margin: -.1em 0 -.16em; color: inherit; }
+.lp-page .lp-kata-isi { display: inline-block; will-change: transform; color: inherit; }
+
+/* Sebelum animasi siap, elemen yang akan dianimasikan disembunyikan agar tidak berkedip.
+   Bila skrip gagal berjalan, tampil sendiri setelah 3 detik. */
+html.lp-anim .lp-hero-inner :is(.lp-h1, .lp-lead, .lp-hero-actions > *, .lp-hero-pods),
+html.lp-anim .lp-stats > *,
+html.lp-anim .lp-about, html.lp-anim .lp-about :is(.lp-about-copy > .lp-tag, .lp-about-copy > p, .lp-about-copy > .lp-btn, .lp-about-photo),
+html.lp-anim .lp-why, html.lp-anim .lp-why-list > li,
+html.lp-anim .lp-contact :is(.lp-contact-head, .lp-contact-body > p, .lp-contact-body li, .lp-contact-art, .lp-contact-mob-copy > .lp-tag, .lp-contact-mob-copy > p, .lp-contact-mob-copy li, .lp-contact-mob-art),
+html.lp-anim .lp-tagline, html.lp-anim .lp-about .lp-h2, html.lp-anim .lp-why-title span, html.lp-anim .lp-contact-head h2, html.lp-anim .lp-contact-mob .lp-h2 {
+  opacity: 0;
+  animation: lp-jaga 0.01s 3s forwards;
+}
+@keyframes lp-jaga { to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.lp-anim .lp-page * { opacity: 1 !important; animation: none !important; }
+}
