@@ -99,3 +99,13 @@ export const IconEye = (p) => (
 export const IconEyeOff = (p) => (
   <svg {...base} {...p}><path d="M3 3l18 18" strokeWidth={2.6} /><path d="M10.6 5.1A10 10 0 0 1 12 5c6.3 0 10 7 10 7a17 17 0 0 1-3.2 4" /><path d="M6.3 6.6C3.6 8.4 2 12 2 12s3.7 7 10 7c1.5 0 2.9-.4 4.1-1" /><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2" /></svg>
 );
+
+export const IconTruck = (p) => (
+  <svg {...base} {...p}><path d="M2.5 6.5h11v9h-11z" /><path d="M13.5 9.5h4l3 3.2v2.8h-7" /><circle cx="7" cy="17.5" r="2" fill="#fff" /><circle cx="17" cy="17.5" r="2" fill="#fff" /></svg>
+);
+export const IconWifiOff = (p) => (
+  <svg {...base} {...p}><path d="M2 8.8a15 15 0 0 1 4.2-2.4M22 8.8a15 15 0 0 0-9-3.6" /><path d="M5.5 12.5a10 10 0 0 1 3-1.8M18.5 12.5a10 10 0 0 0-3.2-1.9" /><path d="M9 16.3a5 5 0 0 1 6 0" /><circle cx="12" cy="19.5" r=".8" fill="currentColor" /><path d="M3 3l18 18" /></svg>
+);
+export const IconStar = (p) => (
+  <svg {...base} {...p} fill="currentColor" stroke="none"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>
+);

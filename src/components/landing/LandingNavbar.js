@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { supabase, configured } from '@/lib/supabase';
 import { rumahPeran } from '@/lib/peran';
 import LandingImage from './LandingImage';
-import { IconHome, IconLeaf, IconGrid, IconMail, IconUser, IconPod } from './Icons';
+import { IconHome, IconLeaf, IconTrend, IconGrid, IconMail, IconUser, IconPod } from './Icons';
 
+// Item menu menunjuk ke nomor slide (data-slide). LandingAnimasi yang menggulirkan ke slide tersebut
+// dan menandai item aktif; tanpa JS, href "#..." tetap berfungsi sebagai tautan biasa.
 export default function LandingNavbar() {
-  // Tombol "Dashboard" mengarah ke dashboard sesuai peran jika sudah login, jika belum ke halaman masuk.
+  // Tombol akun mengarah ke dashboard sesuai peran jika sudah login, jika belum ke halaman masuk.
   const [dash, setDash] = useState('/masuk');
   const [loggedIn, setLoggedIn] = useState(false);
 
@@ -26,14 +28,10 @@ export default function LandingNavbar() {
   }, []);
 
   return (
-    <header className="lp-nav" id="beranda">
+    <header className="lp-nav">
       <Link href="/" className="lp-brand" aria-label="KakaoKita, beranda">
         <span className="lp-brand-logo">
-          <LandingImage
-            file="logo.png"
-            alt=""
-            fallback={<IconPod className="lp-brand-fallback" />}
-          />
+          <LandingImage file="logo.png" alt="" fallback={<IconPod className="lp-brand-fallback" />} />
         </span>
         <span className="lp-brand-text">
           <strong>KakaoKita</strong>
@@ -42,17 +40,16 @@ export default function LandingNavbar() {
       </Link>
 
       <nav className="lp-menu" aria-label="Menu utama">
-        <Link href={dash} className="lp-menu-item active">
-          <IconHome /><span>Dash&shy;board</span>
-        </Link>
-        <a href="#tentang" className="lp-menu-item"><IconLeaf /><span>Tentang Kakao</span></a>
-        <a href="#fitur" className="lp-menu-item"><IconGrid /><span>Fitur</span></a>
-        <a href="#kontak" className="lp-menu-item"><IconMail /><span>Kontak Kami</span></a>
+        <a href="#beranda" data-slide="0" className="lp-menu-item active"><IconHome /><span>Beranda</span></a>
+        <a href="#tentang" data-slide="1" className="lp-menu-item"><IconLeaf /><span>Tentang Kakao</span></a>
+        <a href="#harga" data-slide="2" className="lp-menu-item"><IconTrend /><span>Harga</span></a>
+        <a href="#fitur" data-slide="2" className="lp-menu-item"><IconGrid /><span>Fitur</span></a>
+        <a href="#kontak" data-slide="2" className="lp-menu-item"><IconMail /><span>Kontak</span></a>
       </nav>
 
       <div className="lp-auth">
         {loggedIn ? (
-          <Link href={dash} className="lp-pill light"><IconUser /><span>Akun Saya</span></Link>
+          <Link href={dash} className="lp-pill dark"><IconUser /><span>Dashboard</span></Link>
         ) : (
           <>
             <Link href="/masuk" className="lp-pill light"><IconUser /><span>Masuk</span></Link>

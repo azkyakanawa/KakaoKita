@@ -29,7 +29,7 @@ export default function RootLayout({ children }) {
         {/* Sembunyikan elemen landing sampai animasi siap agar tidak berkedip. Dilepas oleh LandingAnimasi. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "try{if(location.pathname==='/'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('lp-anim')}catch(e){}",
+            __html: "try{if(location.pathname==='/'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var h=document.documentElement;h.classList.add('lp-anim');if(matchMedia('(min-width: 901px) and (min-height: 600px)').matches)h.classList.add('lp-deck-on')}}catch(e){}",
           }}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

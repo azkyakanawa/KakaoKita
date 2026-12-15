@@ -32,6 +32,12 @@ export default function InstallBanner() {
     try { sessionStorage.setItem('kk-install-closed', '1'); } catch {}
   }
 
+  // Beri tahu CSS landing page bahwa banner sedang tampil agar dasar slide tidak tertutup.
+  useEffect(() => {
+    document.documentElement.classList.toggle('lp-banner-on', visible);
+    return () => document.documentElement.classList.remove('lp-banner-on');
+  }, [visible]);
+
   async function install() {
     if (promptEvent) {
       promptEvent.prompt();
