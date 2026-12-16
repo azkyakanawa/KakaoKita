@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { rumahPeran } from '@/lib/peran';
 import { supabase, configured } from '@/lib/supabase';
+import PodDeco from '@/components/auth/PodDeco';
 import LandingImage from '@/components/landing/LandingImage';
 import { IconMailFill, IconLock, IconEye, IconEyeOff, IconArrow, IconPod, IconSprout } from '@/components/landing/Icons';
 import './masuk.css';
@@ -88,9 +89,9 @@ export default function MasukPage() {
       <div className="lg-tagline">
         <IconSprout className="lg-tagline-icon" />
         <p>Dukung Petani Kakao,</p>
-        <p className="gold">Bangun Masa Depan Bersama KakaoKita</p>
+        <p className="gold">Bangun Masa Depan Bersama <span>KakaoKita</span></p>
         <svg viewBox="0 0 320 30" className="lg-tagline-line" aria-hidden="true" preserveAspectRatio="none">
-          <path d="M2 24C70 6 180 2 318 20" fill="none" stroke="#f2c94c" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M2 24C70 6 180 2 318 20" pathLength="1" fill="none" stroke="#f2c94c" strokeWidth="2.4" strokeLinecap="round" />
         </svg>
       </div>
       <LandingImage file="login-daun-kiri.png" className="lg-leaf lg-leaf-bl" decor />
@@ -102,11 +103,12 @@ export default function MasukPage() {
           <path d="M100 0H46C18 110 82 215 55 335C28 455 96 545 60 665C30 775 76 885 34 1000H100Z" fill="#fcf5ea" />
         </svg>
 
-        <LandingImage file="login-daun-kanan-atas.png" className="lg-leaf lg-leaf-tr" decor />
+        <PodDeco className="lg-pod" />
         <LandingImage file="login-daun-kanan-bawah.png" className="lg-leaf lg-leaf-br" decor />
         <svg className="lg-hills" viewBox="0 0 800 120" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 120V70C140 30 260 20 420 52S690 86 800 40V120Z" fill="#dfe6b8" />
           <path d="M0 120V92C160 62 300 58 460 82S700 104 800 78V120Z" fill="#b5c76f" />
+          <path className="lg-hill-brown" d="M380 120C470 104 560 112 640 96S760 70 800 62V120Z" fill="#5a2e15" />
         </svg>
 
         <div className="lg-content">
